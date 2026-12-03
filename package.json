@@ -1,0 +1,34 @@
+{
+  "name": "servicepay",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "dev:compile": "tsc --watch",
+    "dev:server": "node --env-file=.env --watch dist/server.js",
+    "start": "node --env-file=.env dist/server.js",
+    "typeorm": "node --env-file=.env ./node_modules/typeorm/cli.js",
+    "migration:run": "npm run build && npm run typeorm -- migration:run -d dist/database/data-source.js",
+    "test": "npm run build && node --test"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "dependencies": {
+    "express": "^5.3.0",
+    "pg": "^8.23.1",
+    "reflect-metadata": "^0.2.2",
+    "swagger-jsdoc": "^6.3.0",
+    "swagger-ui-express": "^5.0.1",
+    "typeorm": "^1.1.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^24.19.4",
+    "@types/swagger-jsdoc": "^6.0.4",
+    "@types/swagger-ui-express": "^4.1.8",
+    "typescript": "^5.9.3"
+  }
+}
