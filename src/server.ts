@@ -2,8 +2,9 @@ import "reflect-metadata";
 
 import { env } from "./config/env";
 import { app } from "./app";
+import { dataSource } from "./database/data-source";
 async function main() {
-  // Depois de criar o DataSource, inicialize-o aqui antes de listen.
+  await dataSource.initialize();
   app.listen(env.PORT, "127.0.0.1", () => {
     console.log(JSON.stringify({ level: "info", event: "server_started", port: env.PORT }));
   });
