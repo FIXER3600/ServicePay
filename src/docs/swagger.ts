@@ -12,7 +12,7 @@ export function makeOpenapi(webhookEnabled = false) {
     failOnErrors: true,
     definition: {
       openapi: "3.0.3",
-      info: { title: "ServicoPay API", version: "1.0.0" },
+      info: { title: "ServicePay API", version: "1.0.0" },
       servers: [{ url: "/" }],
       tags: [
         { name: "Auth", description: "Cadastro, login e encerramento de sessão." },
