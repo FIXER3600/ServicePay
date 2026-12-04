@@ -3,7 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { QueryFailedError, type Repository } from "typeorm";
 import { Payment } from "./payment.entity";
 import {
-  createPaymentSchema, idempotencyKeySchema, paymentIdSchema,
+  createPaymentSchema, idempotencyKeySchema, listPaymentsSchema, paymentIdSchema,
   type CreatePaymentInput,
 } from "./payment.schema";
 import type { PaymentProvider, QueriedPayment } from "../integrations/payment.provider";
@@ -82,6 +82,19 @@ export class PaymentService {
       throw new AppError(404, "PAYMENT_NOT_FOUND", "Cobrança não encontrada.");
     }
     return payment;
+  }
+
+    async list(rawQuery: unknown) {
+    const { page, limit } = listPaymentsSchema.parse(rawQuery);
+    const [payments, total] = await this.repository.findAndCount({
+      order: { createdAt: "DESC", id: "DESC" },
+      skip: (page - 1) * limit,
+      take: limit,
+    });
+    return {
+      data: payments.map(toPaymentDTO),
+      pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+    };
   }
 
   async getById(id: string) {

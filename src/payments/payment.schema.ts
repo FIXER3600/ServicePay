@@ -11,3 +11,12 @@ export const createPaymentSchema = z.strictObject({
 export const paymentIdSchema = z.uuid();
 export const idempotencyKeySchema = z.string().trim().min(8).max(100);
 export type CreatePaymentInput = z.infer<typeof createPaymentSchema>;
+
+const positiveIntegerQuery = (fallback: string, maximum: number) =>
+  z.string().regex(/^[1-9]\d*$/).default(fallback)
+    .transform(Number).pipe(z.number().int().min(1).max(maximum));
+
+export const listPaymentsSchema = z.strictObject({
+  page: positiveIntegerQuery("1", 1_000_000),
+  limit: positiveIntegerQuery("20", 100),
+});

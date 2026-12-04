@@ -16,6 +16,42 @@
  *                   type: string
  *                   example: ok
  * /api/payments:
+ *   get:
+ *     summary: Lista as cobranças locais, da mais recente para a mais antiga
+ *     description: Não consulta a Pagsmile. Não há filtro de status; inclui pendentes e concluídas.
+ *     tags: [Payments]
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 1000000
+ *           default: 1
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 100
+ *           default: 20
+ *     responses:
+ *       '200':
+ *         description: Página de cobranças; data pode ser um array vazio.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/PaymentList'
+ *       '400':
+ *         $ref: '#/components/responses/BadRequest'
+ *       '413':
+ *         $ref: '#/components/responses/TooLarge'
+ *       '415':
+ *         $ref: '#/components/responses/UnsupportedMedia'
+ *       '422':
+ *         $ref: '#/components/responses/Invalid'
+ *       '500':
+ *         $ref: '#/components/responses/Internal'
  *   post:
  *     summary: Cria uma cobrança PIX no sandbox
  *     tags: [Payments]

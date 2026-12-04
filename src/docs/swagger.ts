@@ -23,6 +23,13 @@ export function makeOpenapi(webhookEnabled = false) {
             schema: { type: "string", minLength: 8, maxLength: 100 }, example: "aula-pix-001" },
         },
         schemas: {
+          PaymentList: { type: "object", required: ["data", "pagination"], properties: {
+            data: { type: "array", items: { $ref: "#/components/schemas/Payment" } },
+            pagination: { type: "object", required: ["page", "limit", "total", "totalPages"], properties: {
+              page: { type: "integer", minimum: 1 }, limit: { type: "integer", minimum: 1, maximum: 100 },
+              total: { type: "integer", minimum: 0 }, totalPages: { type: "integer", minimum: 0 },
+            } },
+          } },
           CreatePaymentInput: {
             type: "object", additionalProperties: false,
             required: ["description", "amountCents", "customer"],
