@@ -27,7 +27,14 @@ const createdSchema = z.object({
 	pay_url: z.string().optional(),
 });
 const queriedSchema = createdSchema.extend({
-  order_amount: z.string().regex(/^\d+(?:\.\d{1,2})?$/),
+  order_amount: z
+    .union([
+      z.string(),
+      z.number().finite().nonnegative(),
+    ])
+    .transform(value => String(value))
+    .pipe(z.string().regex(/^\d+(?:\.\d{1,2})?$/)),
+
   order_currency: z.string().length(3),
 });
 export async function postPagsmile(
