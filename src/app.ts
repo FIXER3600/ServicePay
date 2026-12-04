@@ -33,7 +33,6 @@ export function createApp(service: PaymentActions, auth: AuthActions, webhook?: 
       makeWebhookController(service, webhook));
   }
   app.use(express.json({ limit: "100kb" }));
-  app.get("/health", (_req, res) => res.json({ status: "ok" }));
   app.use("/api/auth", makeAuthRouter(auth));
   app.use("/api/payments", requireAuth(auth), makePaymentRouter(service));
   app.use((_req, res) => {

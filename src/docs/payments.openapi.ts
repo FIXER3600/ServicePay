@@ -1,20 +1,5 @@
 /**
  * @openapi
- * /health:
- *   get:
- *     summary: Verifica se o processo HTTP está respondendo
- *     tags: [Health]
- *     responses:
- *       '200':
- *         description: Servidor disponível; não é uma consulta de saúde ao provedor.
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 status:
- *                   type: string
- *                   example: ok
  * /api/payments:
  *   get:
  *     summary: Lista as cobranças locais, da mais recente para a mais antiga
@@ -131,17 +116,5 @@
  *         $ref: '#/components/responses/Provider'
  *       '504':
  *         $ref: '#/components/responses/Timeout'
- * /openapi.json:
- *   get:
- *     summary: Entrega a especificação OpenAPI
- *     responses:
- *       '200':
- *         description: Documento OpenAPI em JSON.
- * /docs/:
- *   get:
- *     summary: Abre a interface Swagger UI
- *     responses:
- *       '200':
- *         description: Página HTML da documentação interativa.
  */
 export const paymentsDocumentation = true;

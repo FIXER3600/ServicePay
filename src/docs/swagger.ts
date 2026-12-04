@@ -14,6 +14,11 @@ export function makeOpenapi(webhookEnabled = false) {
       openapi: "3.0.3",
       info: { title: "ServicoPay API", version: "1.0.0" },
       servers: [{ url: "/" }],
+      tags: [
+        { name: "Auth", description: "Cadastro, login e encerramento de sessão." },
+        { name: "Payments", description: "Cobranças do usuário autenticado." },
+        ...(webhookEnabled ? [{ name: "Webhooks", description: "Notificações assinadas da Pagsmile." }] : []),
+      ],
       components: {
         securitySchemes: { bearerAuth: { type: "http", scheme: "bearer", description: "Token de sessão recebido no login; validade de 24 horas." } },
         parameters: {
