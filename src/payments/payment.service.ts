@@ -76,17 +76,18 @@ export class PaymentService {
       driver.constraint === constraint.name;
   }
 
-  private async findPayment(id: string): Promise<Payment> {
-    const payment = await this.repository.findOneBy({ id });
+  private async findPayment(id: string, ownerId?: string): Promise<Payment> {
+    const payment = await this.repository.findOneBy(ownerId ? { id, ownerId } : { id });
     if (!payment) {
       throw new AppError(404, "PAYMENT_NOT_FOUND", "Cobrança não encontrada.");
     }
     return payment;
   }
 
-    async list(rawQuery: unknown) {
+    async list(rawQuery: unknown, ownerId?: string) {
     const { page, limit } = listPaymentsSchema.parse(rawQuery);
     const [payments, total] = await this.repository.findAndCount({
+      where: ownerId ? { ownerId } : {},
       order: { createdAt: "DESC", id: "DESC" },
       skip: (page - 1) * limit,
       take: limit,
@@ -97,8 +98,8 @@ export class PaymentService {
     };
   }
 
-  async getById(id: string) {
-    return toPaymentDTO(await this.findPayment(paymentIdSchema.parse(id)));
+  async getById(id: string, ownerId?: string) {
+    return toPaymentDTO(await this.findPayment(paymentIdSchema.parse(id), ownerId));
   }
 
   private assertMatching(payment: Payment, queried: QueriedPayment, expectedTradeNo?: string) {
@@ -111,9 +112,9 @@ export class PaymentService {
     }
   }
 
-  async sync(rawId: string, expectedTradeNo?: string) {
+  async sync(rawId: string, expectedTradeNo?: string, ownerId?: string) {
     const id = paymentIdSchema.parse(rawId);
-    const snapshot = await this.findPayment(id);
+    const snapshot = await this.findPayment(id, ownerId);
     let queried: QueriedPayment;
     try {
       // A espera da rede fica FORA da transação SQL.
@@ -128,7 +129,7 @@ export class PaymentService {
       // Dentro da transação, use o repository desse manager, não this.repository.
       const repo = manager.getRepository(Payment);
       const current = await repo.findOne({
-        where: { id }, lock: { mode: "pessimistic_write" },
+        where: ownerId ? { id, ownerId } : { id }, lock: { mode: "pessimistic_write" },
       });
       if (!current) throw new AppError(404, "PAYMENT_NOT_FOUND", "Cobrança não encontrada.");
       this.assertMatching(current, queried, expectedTradeNo);
@@ -157,9 +158,10 @@ export class PaymentService {
     return toPaymentDTO(outcome.payment);
   }
 
-  async create(rawInput: CreatePaymentInput, rawKey: string) {
+  async create(rawInput: CreatePaymentInput, rawKey: string, ownerId?: string) {
     const input = createPaymentSchema.parse(rawInput);
-    const key = idempotencyKeySchema.parse(rawKey);
+    const validatedKey = idempotencyKeySchema.parse(rawKey);
+    const key = ownerId ? createHash("sha256").update(`${ownerId}:${validatedKey}`).digest("hex") : validatedKey;
     const requestHash = hashInput(input);
 
     // 1. O caminho rápido para um pedido repetido.
@@ -168,7 +170,7 @@ export class PaymentService {
 
     // 2. Persistir ANTES de enviar o pedido externo.
     const payment = this.repository.create({
-      id: randomUUID(), idempotencyKey: key, requestHash,
+      id: randomUUID(), ownerId: ownerId ?? null, idempotencyKey: key, requestHash,
       description: input.description, amountCents: input.amountCents,
       currency: "BRL", status: "CREATING", providerStatus: null,
       providerTradeNo: null, pixCode: null, paymentUrl: null,

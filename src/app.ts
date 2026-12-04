@@ -1,3 +1,5 @@
+import type { AuthActions } from "./auth/auth.service";
+import { makeAuthRouter, requireAuth } from "./auth/auth.routes";
 import { makeWebhookController } from "./webhooks/pagsmile.controller";
 import type { WebhookConfig } from "./webhooks/webhook.config";
 import { requireJson } from "./shared/require-json";
@@ -9,7 +11,7 @@ import type { PaymentActions } from "./payments/payment.controller";
 import { makePaymentRouter } from "./payments/payment.routes";
 import { errorHandler } from "./shared/error-handler";
 
-export function createApp(service: PaymentActions, webhook?: WebhookConfig) {
+export function createApp(service: PaymentActions, auth: AuthActions, webhook?: WebhookConfig) {
   const app = express();
   app.disable("x-powered-by");
   app.use((_req, res, next) => {
@@ -32,7 +34,8 @@ export function createApp(service: PaymentActions, webhook?: WebhookConfig) {
   }
   app.use(express.json({ limit: "100kb" }));
   app.get("/health", (_req, res) => res.json({ status: "ok" }));
-  app.use("/api/payments", makePaymentRouter(service));
+  app.use("/api/auth", makeAuthRouter(auth));
+  app.use("/api/payments", requireAuth(auth), makePaymentRouter(service));
   app.use((_req, res) => {
     res.status(404).json({ error: { code: "ROUTE_NOT_FOUND", message: "Rota não encontrada." } });
   });

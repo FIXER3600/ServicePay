@@ -11,7 +11,8 @@
     "start": "node --env-file=.env dist/server.js",
     "typeorm": "node --env-file=.env ./node_modules/typeorm/cli.js",
     "migration:run": "npm run build && npm run typeorm -- migration:run -d dist/database/data-source.js",
-    "test": "npm run build && node --test"
+    "test": "npm run build && node --test dist/tests/payment.service.test.js dist/tests/payment.sync.test.js dist/tests/http.test.js dist/tests/signature-docs.test.js",
+    "test:integration": "npm run build && node --test dist/tests/auth.integration.test.js"
   },
   "keywords": [],
   "type": "commonjs",

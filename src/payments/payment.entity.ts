@@ -6,6 +6,9 @@ import {
 @Entity("payments")
 @Check('"amountCents" >= 10 AND "amountCents" <= 5000000')
 export class Payment {
+  @Column({ type: "uuid", nullable: true })
+  ownerId!: string | null;
+
   @PrimaryColumn("uuid")
   id!: string;
   @Column({ type: "varchar", length: 100, unique: true })

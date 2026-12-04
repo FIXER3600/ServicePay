@@ -8,6 +8,12 @@ import type { PaymentActions } from "../payments/payment.controller";
 import type { WebhookConfig } from "../webhooks/webhook.config";
 import { AppError } from "../shared/app-error";
 
+const nativeFetch = globalThis.fetch;
+const fetch: typeof globalThis.fetch = (url, options = {}) => {
+  const headers = new Headers(options.headers);
+  headers.set("Authorization", "Bearer " + "a".repeat(64));
+  return nativeFetch(url, { ...options, headers });
+};
 const id = "550e8400-e29b-41d4-a716-446655440000";
 const payment = { id, description: "Consultoria", amountCents: 1201, currency: "BRL", status: "PENDING",
   pix: { copyPaste: "PIX-test", paymentUrl: null }, createdAt: new Date(), lastSyncedAt: null };
@@ -23,7 +29,7 @@ async function withServer(
   service: PaymentActions, webhook: WebhookConfig | undefined,
   run: (url: string) => Promise<void>,
 ) {
-  const server = createApp(service, webhook).listen(0, "127.0.0.1");
+  const server = createApp(service, { async register() { return {}; }, async login() { return { accessToken: "test", tokenType: "Bearer", expiresAt: new Date(), user: { id: "test-user", name: "Test", email: "test@example.com" } }; }, async authenticate() { return "test-user"; }, async logout() {} }, webhook).listen(0, "127.0.0.1");
   await once(server, "listening");
   try { await run(`http://127.0.0.1:${(server.address() as AddressInfo).port}`); }
   finally { await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve())); }

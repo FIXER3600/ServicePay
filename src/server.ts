@@ -1,3 +1,4 @@
+import { AuthService } from "./auth/auth.service";
 import { readWebhookConfig } from "./webhooks/webhook.config";
 import "reflect-metadata";
 import { env } from "./config/env";
@@ -8,7 +9,7 @@ import { createApp } from "./app";
 async function main() {
   const webhook = readWebhookConfig(process.env);
   await dataSource.initialize();
-  const app = createApp(paymentService, webhook);
+  const app = createApp(paymentService, new AuthService(dataSource), webhook);
   const server = app.listen(env.PORT, "127.0.0.1", () => {
     console.log(JSON.stringify({ event: "server_started", port: env.PORT }));
   });

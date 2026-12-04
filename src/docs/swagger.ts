@@ -8,13 +8,14 @@ const jsonRef = (name: string) => ({
 export function makeOpenapi(webhookEnabled = false) {
   const files = ["payments.openapi.js"];
   if (webhookEnabled) files.push("webhook.openapi.js");
-  return swaggerJsdoc({
+  const document = swaggerJsdoc({
     failOnErrors: true,
     definition: {
       openapi: "3.0.3",
       info: { title: "ServicoPay API", version: "1.0.0" },
       servers: [{ url: "/" }],
       components: {
+        securitySchemes: { bearerAuth: { type: "http", scheme: "bearer", description: "Token de sessão recebido no login; validade de 24 horas." } },
         parameters: {
           PaymentId: { in: "path", name: "id", required: true,
             schema: { type: "string", format: "uuid" } },
@@ -92,5 +93,31 @@ export function makeOpenapi(webhookEnabled = false) {
       },
     },
     apis: files.map(file => path.join(__dirname, file).replace(/\\/g, "/")),
-  });
+  }) as any;
+  for (const [pathName, methods] of Object.entries(document.paths) as [string, any][]) {
+    if (pathName.startsWith("/api/payments")) {
+      for (const operation of Object.values(methods) as any[]) {
+        operation.security = [{ bearerAuth: [] }];
+        operation.responses["401"] = { description: "Token ausente, inválido ou expirado." };
+      }
+    }
+  }
+  const body = (register = false) => ({ required: true, content: { "application/json": { schema: {
+    type: "object", additionalProperties: false, required: register ? ["name", "email", "password"] : ["email", "password"],
+    properties: { ...(register ? { name: { type: "string", minLength: 2, maxLength: 120 } } : {}),
+      email: { type: "string", format: "email" }, password: { type: "string", format: "password", minLength: 12, maxLength: 128 } },
+  } } } });
+  document.paths["/api/auth/register"] = { post: { tags: ["Auth"], summary: "Cadastrar usuário", requestBody: body(true), responses: {
+    "201": { description: "Usuário criado (id, name, email); faça login para obter o token." }, "409": { description: "E-mail já cadastrado." }, "422": { description: "Dados inválidos." }, "429": { description: "Muitas tentativas." },
+  } } };
+  document.paths["/api/auth/login"] = { post: { tags: ["Auth"], summary: "Obter sessão Bearer por 24 horas", requestBody: body(), responses: {
+    "200": { description: "accessToken, tokenType, expiresAt e user.", content: { "application/json": { schema: { type: "object", properties: {
+      accessToken: { type: "string" }, tokenType: { type: "string", example: "Bearer" }, expiresAt: { type: "string", format: "date-time" },
+      user: { type: "object", properties: { id: { type: "string", format: "uuid" }, name: { type: "string" }, email: { type: "string" } } },
+    } } } } }, "401": { description: "Credenciais inválidas." }, "422": { description: "Dados inválidos." }, "429": { description: "Muitas tentativas." },
+  } } };
+  document.paths["/api/auth/logout"] = { post: { tags: ["Auth"], summary: "Revogar a sessão atual", security: [{ bearerAuth: [] }], responses: {
+    "204": { description: "Sessão revogada." }, "401": { description: "Sessão inválida." },
+  } } };
+  return document;
 }
