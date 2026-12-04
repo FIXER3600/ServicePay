@@ -106,3 +106,7 @@ Cobranças anteriores à implementação da autenticação foram preservadas, ma
 ```powershell
 npm test
 ```
+
+## Uso de IA
+
+ChatGPT/Codex foi utilizado como apoio na interpretação do desafio, elaboração de um guia, exemplos de implementação, investigação de erros e escrita do README.
