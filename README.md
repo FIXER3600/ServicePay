@@ -14,8 +14,7 @@ Backend para criar, listar e acompanhar cobranças PIX de serviços pelo sandbox
 
 ## 💡 Por que a Pagsmile?
 
-A Pagsmile foi escolhida porque, no ambiente de testes utilizado, não foi necessário pagar pela geração do token de acesso à API. Isso permitiu desenvolver e testar a integração PIX sem esse custo inicial. Essa motivação se refere ao acesso de teste, não às tarifas de transações em produção.
-
+A Pagsmile foi escolhida porque, no ambiente de testes utilizado, não foi necessário pagar pela geração do token de acesso à API. Isso permitiu desenvolver e testar a integração PIX sem esse custo inicial.
 ---
 
 ## 📂 Organização do projeto
