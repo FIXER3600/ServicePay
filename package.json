@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "build": "tsc",
+    "build": "node scripts/clean-build.mjs && tsc",
     "typecheck": "tsc --noEmit",
     "dev:compile": "tsc --watch",
     "dev:server": "node --env-file=.env --watch dist/server.js",

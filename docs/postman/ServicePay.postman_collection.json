@@ -1,0 +1,344 @@
+{
+  "info": {
+    "name": "ServicePay — API de pagamentos PIX",
+    "description": "Importe esta coleção e configure as variáveis. Execute cadastro/login, criação, listagem, consulta e sync; logout ao terminar. O webhook é uma operação manual separada. A API precisa estar iniciada e com migrations aplicadas. Não há pagamentos reais ou aprovação simulada por esta coleção. Não exporte tokens e senhas preenchidos.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "name",
+      "value": "Usuário de teste",
+      "type": "string"
+    },
+    {
+      "key": "email",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "password",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "paymentId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "idempotencyKey",
+      "value": "postman-pix-001",
+      "type": "string"
+    },
+    {
+      "key": "page",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "limit",
+      "value": "20",
+      "type": "string"
+    },
+    {
+      "key": "pagsmileAppId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "providerTradeNo",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "webhookTimestamp",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "webhookSignature",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "1. Cadastrar usuário",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/register",
+            "description": "Preencha name, email e password nas variáveis da coleção. Senha: 12 a 128 caracteres. Se o usuário já existir (409), prossiga para Login.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{name}}\",\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. Fazer login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "description": "Salva accessToken automaticamente nas variáveis da coleção. Token válido por 24 horas. Não use a chave da Pagsmile como senha.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.unset(\"accessToken\");",
+                  "if (pm.response.code === 200) {",
+                  "  const result = pm.response.json();",
+                  "  pm.collectionVariables.set(\"accessToken\", result.accessToken);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Payments",
+      "item": [
+        {
+          "name": "3. Criar cobrança PIX",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotencyKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/payments",
+            "description": "Exige login. Valor em centavos: 1201 = R$ 12,01. Repita a mesma idempotencyKey para repetir a intenção. Altere a chave somente para uma cobrança realmente nova. Salva paymentId e providerTradeNo não é usado nas rotas locais.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Consultoria de desenvolvimento\",\n  \"amountCents\": 1201,\n  \"customer\": {\n    \"name\": \"Test User Name\",\n    \"email\": \"test@example.com\",\n    \"document\": \"11032341882\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Cobrança criada ou recuperada\", () => pm.expect([200,201,202]).to.include(pm.response.code));",
+                  "if ([200,201,202].includes(pm.response.code)) { pm.collectionVariables.set(\"paymentId\", pm.response.json().id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4. Listar minhas cobranças",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/payments?page={{page}}&limit={{limit}}",
+            "description": "Mostra apenas os registros do usuário autenticado. Mais recentes primeiro; limit entre 1 e 100. Não consulta o provedor."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) { pm.test(\"Lista paginada\", () => pm.expect(pm.response.json().data).to.be.an(\"array\")); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5. Consultar cobrança local",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/payments/{{paymentId}}",
+            "description": "Use o UUID local salvo pela criação ou copie um ID da listagem. Cobrança de outra conta retorna 404."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6. Sincronizar com a Pagsmile",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/payments/{{paymentId}}/sync",
+            "description": "Não exige body. Consulta o provedor e valida referência, valor e moeda antes de atualizar. PROCESSING corresponde a PENDING; sincronizar não simula aprovação. Falhas externas podem retornar 502 ou 504."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Sessão",
+      "item": [
+        {
+          "name": "7. Encerrar sessão",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/logout",
+            "description": "Revoga o token atual. Faça isso depois de testar pagamentos."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                  "if (pm.response.code === 204) pm.collectionVariables.unset(\"accessToken\");"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Webhook — opcional e manual",
+      "item": [
+        {
+          "name": "Notificação assinada — teste manual",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Pagsmile-Signature",
+                "value": "{{webhookSignature}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/webhooks/pagsmile",
+            "description": "Opcional. Habilite o webhook no servidor. Preencha app ID, referência externa, timestamp e Pagsmile-Signature (t=UNIX,v2=HMAC-SHA256 do corpo exato com a chave do dashboard). Não usa Bearer. A coleção NÃO gera assinatura e não armazena a chave do provedor. Sem assinatura válida retorna 401; desabilitado retorna 404. O servidor reconsulta a Pagsmile: editar trade_status não aprova um pagamento.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"app_id\": \"{{pagsmileAppId}}\",\n  \"out_trade_no\": \"{{paymentId}}\",\n  \"trade_no\": \"{{providerTradeNo}}\",\n  \"trade_status\": \"SUCCESS\",\n  \"amount\": \"12.01\",\n  \"currency\": \"BRL\",\n  \"method\": \"PIX\",\n  \"timestamp\": \"{{webhookTimestamp}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

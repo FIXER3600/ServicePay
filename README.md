@@ -35,7 +35,7 @@ Tenha **Node.js com npm**, **Docker Desktop iniciado** e **credenciais de sandbo
 ### 1. Baixar o projeto e instalar as dependências
 
 ```powershell
-git clone --branch chore/organizar-etapas-iniciais https://github.com/FIXER3600/ServicePay.git
+git clone https://github.com/FIXER3600/ServicePay.git
 cd ServicePay
 npm ci
 ```
@@ -82,6 +82,34 @@ docker compose up -d
 docker compose ps
 ```
 
+O PostgreSQL roda localmente pelo Docker. A API roda fora do contêiner e acessa o banco em `127.0.0.1:5434`.
+
+| Configuração | Valor do exemplo |
+| --- | --- |
+| Host | `127.0.0.1` |
+| Porta | `5434` |
+| Banco e usuário | `payments` |
+| Senha | A definida em `POSTGRES_PASSWORD` no `.env` |
+
+Para conferir a conexão e abrir o terminal SQL (ajuste usuário/banco se os alterou):
+
+```powershell
+docker compose logs db
+docker compose exec db psql -U payments -d payments -c "SELECT current_database();"
+docker compose exec db psql -U payments -d payments
+```
+
+No terminal SQL, use `\dt` para listar tabelas e `\q` para sair. As tabelas são criadas pelo comando de migrations abaixo.
+
+Para parar e iniciar o banco sem apagar seus dados:
+
+```powershell
+docker compose stop db
+docker compose start db
+```
+
+Os dados ficam no volume do Docker. Não use `docker compose down -v` se quiser preservá-los. Se a porta 5434 estiver ocupada, altere o primeiro número do mapeamento em `compose.yaml` e o `DB_PORT` do `.env`. Alterar a senha no `.env` não troca a senha de um banco já inicializado.
+
 Quando o banco estiver saudável (`healthy`):
 
 ```powershell
@@ -105,6 +133,35 @@ No Swagger:
 2. Faça login em **POST /api/auth/login**.
 3. Copie o `accessToken`, clique em **Authorize** e cole somente o token.
 4. Use as operações da seção **Payments**.
+
+### Exemplo de cadastro
+
+Envie este JSON em `POST /api/auth/register` (Swagger ou Postman):
+
+```json
+{
+  "name": "Usuário de teste",
+  "email": "usuario.teste@example.com",
+  "password": "MinhaSenhaDeTeste2026!"
+}
+```
+
+- **Nome:** de 2 a 120 caracteres.
+- **E-mail:** um endereço válido, ainda não cadastrado.
+- **Senha:** de **12 a 128 caracteres**. A API não exige combinações específicas de maiúsculas, números ou símbolos.
+
+### Exemplo de login
+
+Depois do cadastro, envie **o mesmo e-mail e a mesma senha**, sem o campo `name`, em `POST /api/auth/login`:
+
+```json
+{
+  "email": "usuario.teste@example.com",
+  "password": "MinhaSenhaDeTeste2026!"
+}
+```
+
+Se o cadastro retornar **409**, o e-mail já existe: faça login ou use outro endereço. Se retornar **422**, confira os campos indicados em `error.fields` e as regras acima.
 
 O token vale por **24 horas**. Para encerrar a sessão, use `POST /api/auth/logout`. Fora do Swagger, envie `Authorization: Bearer SEU_TOKEN` nas requisições de pagamentos.
 
@@ -141,11 +198,46 @@ Informe uma `Idempotency-Key`, como `minha-cobranca-001`, e este corpo com dados
 
 ---
 
+## 🔄 Fluxo de pagamentos
+
+1. **Cadastro e login:** o usuário obtém o token para acessar apenas suas cobranças.
+2. **Criação:** a API valida o pedido, salva uma tentativa e solicita o PIX à Pagsmile. O valor é recebido em centavos.
+3. **Resposta:** o código PIX é devolvido quando disponível. `PENDING` significa que o pagamento ainda não foi confirmado.
+4. **Acompanhamento:** listar e consultar leem o banco local. A rota `/sync` consulta a Pagsmile, confere valor, moeda e referências e atualiza o registro.
+5. **Notificação:** com o webhook habilitado, uma notificação assinada dispara essa mesma conferência. O servidor só responde `success` após concluir o processamento.
+
+Uma chave de idempotência repetida com os mesmos dados reutiliza a cobrança. Com dados diferentes, retorna 409. Em timeout de criação, a tentativa permanece salva como `UNKNOWN`: consulte/sincronize o mesmo ID. Um resultado `SUCCESS` confirmado na consulta vira `PAID`; uma resposta pendente antiga não desfaz essa confirmação. O sandbox não aprova o pagamento apenas porque você chamou `/sync`.
+
+## 📬 Usar no Postman
+
+Importe [ServicePay.postman_collection.json](docs/postman/ServicePay.postman_collection.json) pelo botão **Import** do Postman.
+
+1. Nas variáveis da coleção, confirme `baseUrl=http://localhost:3000` e preencha `name`, `email` e `password` (12–128 caracteres).
+2. Execute **Auth → Cadastrar usuário** uma vez; depois **Fazer login**. O login salva `accessToken` automaticamente.
+3. Execute **Payments → Criar cobrança PIX**. A resposta salva `paymentId` para consulta e sincronização.
+4. Use a listagem ou a consulta individual; mantenha `idempotencyKey` ao repetir o mesmo pedido. Troque-a somente para uma nova cobrança.
+5. Ao terminar, use **Sessão → Encerrar sessão**.
+
+A pasta **Webhook** é opcional e manual: exige assinatura do corpo exato e não é necessária para executar o fluxo acima. A coleção não gera essa assinatura. Não execute todas as pastas automaticamente nem exporte a coleção com senhas e tokens preenchidos.
+
 ## 🧪 Testes
 
 ```powershell
 npm test
 ```
+
+A suíte local não precisa do banco ou das credenciais da Pagsmile. O build limpa `dist` antes de compilar, evitando testes antigos deixados após uma troca de branch.
+
+Se estiver numa `master` local desatualizada, com suas alterações salvas em commits, atualize antes de testar:
+
+```powershell
+git switch master
+git pull --ff-only origin master
+npm ci
+npm test
+```
+
+O teste com banco real é separado (`npm run test:integration`) e exige `AUTH_TEST_DATABASE_URL` apontando para um banco dedicado chamado `servicepay_auth_test`. Sem essa variável, ele aparece como ignorado (SKIP). Não use seu banco de demonstração.
 
 ## 🤖 Uso de IA
 
